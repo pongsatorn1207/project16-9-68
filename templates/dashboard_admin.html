@@ -31,11 +31,15 @@
   <div class="grid">
     {% for row in data %}
     <div class="card shadow-sm">
-      <img src="/{{ row['image_path'] }}" class="card-img-top" alt="">
+      <img src="/{{ row['visible_image_path'] or row['image_path'] }}" class="card-img-top" alt="cow image">
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-center">
           <h5 class="card-title mb-0">{{ row['temperature'] }} °C</h5>
           <span class="badge text-bg-light">{{ row['timestamp'] }}</span>
+        </div>
+        <!-- ปุ่มดูรายละเอียด -->
+        <div class="mt-2 text-end">
+          <a href="{{ url_for('view_image', image_id=row['id']) }}" class="btn btn-sm btn-outline-primary">ดูรายละเอียด</a>
         </div>
       </div>
     </div>

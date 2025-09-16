@@ -4,10 +4,6 @@
         "role": "admin"
     },
     "qw": {
-        "password": "qw",
-        "role": "user"
-    },
-    "as": {
         "password": "12",
         "role": "user"
     }

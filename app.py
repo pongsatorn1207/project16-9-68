@@ -8,7 +8,7 @@ app.secret_key = 'secret_key'
 
 DB = "cow_data.db"
 USERS_FILE = "users.json"
-PI_STREAM_BASE = os.getenv("PI_STREAM_BASE", "http://192.168.1.163:5001")
+PI_STREAM_BASE = os.getenv("PI_STREAM_BASE", "http://192.168.1.166:5001")
 
 # ---------------- Telegram Config ----------------
 TELEGRAM_TOKEN = "8319289537:AAHFg85Qv1dtVNh9M1F8d6uaoqwS_sF2yIg"
@@ -22,17 +22,17 @@ def send_telegram_alert(temp, image_path=None):
 
     try:
         r1 = requests.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "text": msg})
-        print("📨 sendMessage:", r1.status_code, r1.text)
+        print(" sendMessage:", r1.status_code, r1.text)
 
         if image_path and os.path.exists(image_path):
             url_photo = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendPhoto"
             with open(image_path, "rb") as f:
                 r2 = requests.post(url_photo, data={"chat_id": TELEGRAM_CHAT_ID}, files={"photo": f})
-                print("📷 sendPhoto:", r2.status_code, r2.text)
+                print("sendPhoto:", r2.status_code, r2.text)
 
-        print("✅ ส่งแจ้งเตือน Telegram แล้ว")
+        print("ส่งแจ้งเตือน Telegram แล้ว")
     except Exception as e:
-        print("❌ ส่งแจ้งเตือนไม่สำเร็จ:", e)
+        print("ส่งแจ้งเตือนไม่สำเร็จ:", e)
 
 # -------------------- DB helpers -------------------------
 def get_db():
@@ -112,14 +112,33 @@ def register():
 def dashboard():
     if 'user' not in session:
         return redirect(url_for('login'))
-    data = get_data()
+
+    date = request.args.get('date')
+    start_hour = request.args.get('start_hour')
+    start_min = request.args.get('start_min')
+    end_hour = request.args.get('end_hour')
+    end_min = request.args.get('end_min')
+
+    # รวมเวลา
+    start_time = f"{start_hour}:{start_min}" if start_hour and start_min else None
+    end_time   = f"{end_hour}:{end_min}" if end_hour and end_min else None
+
+    # ดึงข้อมูล (อาจจะว่าง)
+    data = get_data(date=date, start_time=start_time, end_time=end_time)
+
     return render_template(
         'dashboard.html',
         data=data,
         active_page='dashboard',
         role=session.get('role'),
-        username=session.get('user')
+        username=session.get('user'),
+        date_val=date,
+        start_hour_val=start_hour,
+        start_min_val=start_min,
+        end_hour_val=end_hour,
+        end_min_val=end_min
     )
+
 
 # -------------------- Download Excel ----------------------
 @app.route('/download_xlsx')
@@ -225,7 +244,7 @@ def upload():
         return "Invalid temperature", 400
 
     if temp_val < TEMP_THRESHOLD:
-        print(f"ℹ️ Temp {temp_val} °C < {TEMP_THRESHOLD}, not saved")
+        print(f"ℹTemp {temp_val} °C < {TEMP_THRESHOLD}, not saved")
         return "ต่ำกว่าเกณฑ์ ไม่บันทึก", 200
 
     fname = f"thermal_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
@@ -242,7 +261,7 @@ def upload():
     conn.close()
 
     send_telegram_alert(temp_val, save_path)
-    print(f"✅ Saved + Alert: {temp_val} °C")
+    print(f"Saved + Alert: {temp_val} °C")
     return "บันทึกสำเร็จ", 200
 
 # -------------------- Delete Image ------------------------
